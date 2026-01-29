@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Demo Page (Chat-like)</title>
+    <style>
+      body{ margin:0; background:#0b1020; color:#e5e7eb; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; }
+      header{
+        position: sticky; top:0; z-index:2;
+        background: rgba(15,23,42,.92);
+        border-bottom: 1px solid rgba(255,255,255,.10);
+        backdrop-filter: blur(10px);
+        padding: 14px 16px;
+      }
+      .h1{ font-weight:900; letter-spacing:.2px; }
+      .sub{ color: rgba(229,231,235,.70); font-size:12px; margin-top:6px; line-height:1.35; }
+      main{ padding: 14px 16px 60px; max-width: 920px; margin: 0 auto; }
+
+      .chat{
+        display:flex;
+        flex-direction:column;
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .msg{
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 16px;
+        padding: 12px 14px;
+        background: rgba(255,255,255,.04);
+        box-shadow: 0 10px 28px rgba(0,0,0,.25);
+      }
+      .msg[data-message-author-role="user"]{
+        background: rgba(34,197,94,.10);
+        border-color: rgba(34,197,94,.30);
+      }
+      .msg[data-message-author-role="assistant"]{
+        background: rgba(124,58,237,.10);
+        border-color: rgba(124,58,237,.30);
+      }
+      .role{
+        font-size: 11px;
+        color: rgba(229,231,235,.70);
+        margin-bottom: 6px;
+      }
+      .text{ white-space: pre-wrap; word-break: break-word; line-height: 1.55; }
+
+      /* demo floating ball */
+      #ctree-demo-fab{
+        position: fixed; right: 18px; bottom: 18px;
+        width: 44px; height: 44px; border-radius: 999px;
+        display:flex; align-items:center; justify-content:center;
+        background: rgba(124,58,237,.92);
+        border: 1px solid rgba(124,58,237,.55);
+        box-shadow: 0 10px 28px rgba(0,0,0,.35);
+        cursor: pointer;
+        user-select:none;
+        font-weight: 900;
+      }
+      #ctree-demo-fab:hover{ filter: brightness(1.07); }
+      #ctree-demo-fab small{
+        position:absolute; right: 54px; bottom: 10px;
+        background: rgba(0,0,0,.65);
+        padding: 6px 8px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,.12);
+        color: rgba(229,231,235,.90);
+        font-size: 11px;
+        display:none;
+        white-space:nowrap;
+      }
+      #ctree-demo-fab:hover small{ display:block; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="h1">Demo 网页（模拟 Chat 对话）</div>
+      <div class="sub">
+        你可以在下面鼠标划选任意文字（包括多段），然后到左侧点“从选中文本建分支”。<br/>
+        左侧点“抓取页面”会把本页消息识别为 user/assistant 并转换成树节点。
+      </div>
+    </header>
+    <main>
+      <div class="chat" id="chat">
+        <div class="msg" data-message-author-role="user">
+          <div class="role">User</div>
+          <div class="text">请解释一下：为什么 Side Panel 比 iframe 注入更稳定？</div>
+        </div>
+        <div class="msg" data-message-author-role="assistant">
+          <div class="role">Assistant</div>
+          <div class="text">Side Panel 运行在 chrome-extension:// 协议下，是扩展自己的独立页面，不受目标网页 CSP 影响；相比直接注入 iframe 或外链脚本，更少被拦截/被重绘清理。</div>
+        </div>
+        <div class="msg" data-message-author-role="user">
+          <div class="role">User</div>
+          <div class="text">我希望可以把选中文本变成一个“解释分支”，并且以后能一键导出 JSON。</div>
+        </div>
+        <div class="msg" data-message-author-role="assistant">
+          <div class="role">Assistant</div>
+          <div class="text">可以：侧边栏点“从选中文本建分支”会把你的选区文本创建为节点，并保存 URL/定位；“导出 JSON”会把整棵树下载为 .json 文件。</div>
+        </div>
+        <div class="msg" data-message-author-role="user">
+          <div class="role">User</div>
+          <div class="text">再补充：抓取时要识别 user / assistant 两类消息，并支持点击节点跳转到网页对应位置。</div>
+        </div>
+        <div class="msg" data-message-author-role="assistant">
+          <div class="role">Assistant</div>
+          <div class="text">抓取时会给每条消息打上 data-ctree-anchor，并把 anchor 写入节点 source；点击“跳转”会滚动到对应元素并高亮。</div>
+        </div>
+      </div>
+    </main>
+
+    <div id="ctree-demo-fab" title="Demo：请用左侧面板操作">
+      T
+      <small>Demo：请用左侧面板</small>
+    </div>
+
+    <script>
+      const CTREE_ANCHOR_ATTR = "data-ctree-anchor";
+      function nowId(prefix="a"){ return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,8)}`; }
+      function safeText(el){ return (el?.innerText || el?.textContent || "").replace(/\\s+/g," ").trim(); }
+      function ensureAnchor(el){
+        if (!el) return null;
+        let a = el.getAttribute(CTREE_ANCHOR_ATTR);
+        if (!a) { a = nowId("a"); el.setAttribute(CTREE_ANCHOR_ATTR, a); }
+        return a;
+      }
+      function inferRole(el){
+        const r = el.getAttribute("data-message-author-role");
+        if (r === "user" || r === "assistant" || r === "system") return r;
+        return "unknown";
+      }
+      function scrapeConversation(){
+        const els = Array.from(document.querySelectorAll("[data-message-author-role]"));
+        const messages = [];
+        const seen = new Set();
+        for (const el of els) {
+          const text = safeText(el);
+          if (!text) continue;
+          const fp = text.slice(0,200);
+          if (seen.has(fp)) continue;
+          seen.add(fp);
+          const role = inferRole(el);
+          const anchor = ensureAnchor(el);
+          messages.push({ role, text, anchor, excerpt: text.slice(0,120) });
+        }
+        return { page: { url: location.href, title: document.title }, messages };
+      }
+      function getSelection(){
+        const sel = window.getSelection();
+        const text = (sel && sel.toString ? sel.toString() : "").replace(/\\s+/g," ").trim();
+        let anchor = null;
+        try{
+          const node = sel?.anchorNode;
+          const el = node?.nodeType === 1 ? node : node?.parentElement;
+          if (el) anchor = ensureAnchor(el.closest?.(`[${CTREE_ANCHOR_ATTR}]`) || el);
+        } catch {}
+        return { text, anchor, page: { url: location.href, title: document.title } };
+      }
+      function jumpTo(anchor){
+        const el = document.querySelector(`[${CTREE_ANCHOR_ATTR}="${CSS.escape(anchor)}"]`);
+        if (!el) return { ok:false, error:"Anchor not found" };
+        el.scrollIntoView({ behavior:"smooth", block:"center" });
+        el.style.outline = "2px solid #7c3aed";
+        el.style.outlineOffset = "4px";
+        setTimeout(()=>{ el.style.outline=""; el.style.outlineOffset=""; }, 1600);
+        return { ok:true };
+      }
+
+      // Message bridge from host
+      window.addEventListener("message", (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.__ctree !== true) return;
+        if (msg.kind !== "REQ_TO_PAGE") return;
+        const reqId = msg.reqId;
+        const inner = msg.payload?.payload || msg.payload; // {type:'PANEL_TO_PAGE', payload:{...}}
+        const payload = inner?.payload || inner;
+
+        let res = { ok:false, error:"Unknown" };
+        try {
+          if (payload?.type === "CTREE_SCRAPE") res = { ok:true, data: scrapeConversation() };
+          else if (payload?.type === "CTREE_GET_SELECTION") res = { ok:true, selection: getSelection() };
+          else if (payload?.type === "CTREE_JUMP_TO") res = jumpTo(payload.anchor);
+          else if (payload?.type === "CTREE_ENABLE_AUTO_SCRAPE") res = { ok:true, enabled: !!payload.enable };
+          else res = { ok:false, error:"Unknown payload type" };
+        } catch (e) {
+          res = { ok:false, error: String(e?.message || e) };
+        }
+        window.parent.postMessage({ __ctree:true, kind:"RES_FROM_PAGE", reqId, payload: res }, "*");
+      });
+
+      document.getElementById("ctree-demo-fab").addEventListener("click", () => {
+        alert("Demo 模式：请在左侧 Side Panel 操作（抓取 / 选区 / 跳转）。");
+      });
+    </script>
+  </body>
+</html>
+

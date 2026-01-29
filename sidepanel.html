@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>网页书签管理：多级目录1.0</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <div class="topbar">
+        <div class="titleRow">
+          <div class="brand">
+            <div class="logo">T</div>
+            <div class="brandText">
+              <div class="name">网页书签管理：多级目录</div>
+              <div class="sub" id="subtitle">准备就绪</div>
+            </div>
+          </div>
+          <button class="chip chipBtn" id="modeChip" type="button" title="点击打开设置 / 新窗口查看">EXT</button>
+        </div>
+        <div class="actions">
+          <button class="btn btnPrimary" id="btnScrape">抓取页面</button>
+          <button class="btn btnGood" id="btnFromSelection">从选中文本建分支</button>
+          <button class="btn" id="btnAddChild">新增子分支</button>
+          <button class="btn btnDanger" id="btnDeleteSelected">删除所选</button>
+          <button class="btn" id="btnMoveSelected">移动所选</button>
+          <button class="btn" id="btnOpenFull">新窗口查看</button>
+          <button class="btn" id="btnImport">导入</button>
+          <button class="btn" id="btnExport">导出 JSON</button>
+          <button class="btn" id="btnSettings">设置</button>
+        </div>
+      </div>
+
+      <div class="main">
+        <div class="card treeCard">
+          <div class="cardHeader">
+            <div class="h">对话树</div>
+            <div class="rowRight">
+              <button class="btn btnSmall" id="btnCollapseAll">折叠</button>
+              <button class="btn btnSmall" id="btnExpandAll">展开</button>
+            </div>
+          </div>
+          <div class="cardBody">
+            <div class="treeViewport" id="treeViewport">
+              <div class="tree" id="tree"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card detailCard" id="detailCard">
+          <div class="cardHeader">
+            <div class="h">节点详情</div>
+            <div class="rowRight">
+              <button class="btn btnSmall" id="btnRename">重命名</button>
+              <button class="btn btnSmall" id="btnJump">跳转</button>
+              <button class="btn btnSmall" id="btnToggleDetail">隐藏</button>
+            </div>
+          </div>
+          <div class="cardBody cardBodyScrollable" id="detail"></div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+      <div id="modalRoot"></div>
+    </div>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>
+

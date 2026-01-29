@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat Tree Demo (No Extension)</title>
+    <style>
+      html, body { height: 100%; margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; }
+      .wrap { height: 100%; display: grid; grid-template-columns: 420px 1fr; }
+      .left { border-right: 1px solid rgba(0,0,0,.12); }
+      iframe { width: 100%; height: 100%; border: 0; }
+      .tip {
+        position: fixed; left: 12px; bottom: 12px;
+        background: rgba(0,0,0,.72); color: #fff;
+        padding: 10px 12px; border-radius: 12px; font-size: 12px;
+        max-width: 520px;
+      }
+      .tip code{ background: rgba(255,255,255,.12); padding: 1px 6px; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="left">
+        <iframe id="panel" src="../extension/sidepanel.html?mode=demo"></iframe>
+      </div>
+      <div>
+        <iframe id="page" src="./page.html"></iframe>
+      </div>
+    </div>
+
+    <div class="tip">
+      Demo 模式：右侧当作“网页”，左侧当作 Side Panel。<br/>
+      - 右侧先鼠标划选文字，然后左侧点 <code>从选中文本建分支</code><br/>
+      - 左侧点 <code>抓取页面</code> 会把右侧“对话”转成树节点<br/>
+      - 节点 <code>跳转</code> 会让右侧滚动并高亮
+    </div>
+
+    <script>
+      const panel = document.getElementById("panel");
+      const page = document.getElementById("page");
+
+      // Bridge: panel iframe <-> page iframe
+      window.addEventListener("message", (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.__ctree !== true) return;
+
+        // panel -> host -> page
+        if (msg.kind === "REQ") {
+          page.contentWindow.postMessage(
+            { __ctree: true, kind: "REQ_TO_PAGE", reqId: msg.reqId, payload: msg.payload },
+            "*"
+          );
+          return;
+        }
+
+        // page -> host -> panel
+        if (msg.kind === "RES_FROM_PAGE") {
+          panel.contentWindow.postMessage(
+            { __ctree: true, kind: "RES", reqId: msg.reqId, payload: msg.payload },
+            "*"
+          );
+          return;
+        }
+      });
+    </script>
+  </body>
+</html>
+

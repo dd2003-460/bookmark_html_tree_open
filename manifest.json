@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "网页书签管理：多级目录",
+  "version": "1.0.0",
+  "description": "Side Panel 对话树：抓取网页对话/选中文本建分支/JSON 导入导出/悬浮球唤起。",
+  "action": {
+    "default_title": "网页书签管理：多级目录"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "scraperSimple.js", // 简单/完整模式切换
+        "contentScript.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
+
